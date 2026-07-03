@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Token & Configuration Dashboard</title>
+    <style>
+        /* ==================== CSS VARIABLES & THEME ==================== */
+        :root {
+            --hue: 220;
+            --bg-color: #f0f2f5;
+            --text-main: #1a1a1a;
+            --text-muted: #666;
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.4);
+            --glass-shadow: rgba(0, 0, 0, 0.05);
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --danger: #ef4444;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --input-bg: rgba(255, 255, 255, 0.9);
+            --card-bg: rgba(255, 255, 255, 0.6);
+            --sidebar-width: 260px;
+            --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --border-radius: 12px;
+            --transition: all 0.3s ease;
+        }
+
+        .dark {
+            --bg-color: #0f172a;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --glass-bg: rgba(30, 41, 59, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-shadow: rgba(0, 0, 0, 0.3);
+            --primary: #6366f1;
+            --primary-hover: #818cf8;
+            --input-bg: rgba(15, 23, 42, 0.8);
+            --card-bg: rgba(30, 41, 59, 0.5);
+        }
+
+        /* ==================== RESET & BASE ==================== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: var(--font-main);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            background-color: var(--bg-color);
+            transition: var(--transition);
+        }
+
+        /* Animated Mesh Gradient Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: 
+                radial-gradient(circle at 15% 50%, rgba(99, 102, 241, 0.15), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(168, 85, 247, 0.15), transparent 25%);
+            z-index: -1;
+            animation: bgShift 20s ease-in-out infinite alternate;
+        }
+        @keyframes bgShift {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.2); }
+        }
+
+        /* ==================== TYPOGRAPHY & UTILS ==================== */
+        h1, h2, h3 { font-weight: 600; margin-bottom: 1rem; }
+        p { margin-bottom: 1rem; line-height: 1.5; }
+        a { color: var(--primary); text-decoration: none; }
+        
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        .flex-col { display: flex; flex-direction: column; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-4 { gap: 1rem; }
+        
+        /* ==================== GLASSMORPHISM COMPONENTS ==================== */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px 0 var(--glass-shadow);
+            border-radius: var(--border-radius);
+        }
+        
+        .glass-panel { padding: 1.5rem; margin-bottom: 1.5rem; }
+
+        /* ==================== SIDEBAR ==================== */
+        #sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            position: fixed;
+            left: 0; top: 0;
+            padding: 1.5rem 1rem;
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            transition: var(--transition);
+        }
+        
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 2rem;
+            padding: 0 0.5rem;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: var(--transition);
+            margin-bottom: 0.25rem;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.1); color: var(--text-main); }
+        .nav-item.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+        }
+
+        .sidebar-footer { margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--glass-border); font-size: 0.85rem; color: var(--text-muted); }
+
+        /* ==================== MAIN CONTENT ==================== */
+        #main-content {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            padding: 2rem;
+            max-width: 1200px;
+            width: 100%;
+            transition: var(--transition);
+        }
+        
+        .section { display: none; animation: fadeIn 0.4s ease; }
+        .section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ==================== FORMS & INPUTS ==================== */
+        .input-group { margin-bottom: 1rem; }
+        .input-group label { display: block; margin-bottom: 0.5rem; font-size: 0.9rem; font-weight: 500; }
+        
+        input[type="text"], input[type="password"], input[type="number"], select, textarea {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            background: var(--input-bg);
+            color: var(--text-main);
+            font-family: inherit;
+            transition: border 0.2s, box-shadow 0.2s;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+        
+        .token-card {
+            background: var(--card-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            position: relative;
+            transition: transform 0.2s;
+        }
+        .token-card:hover { transform: translateY(-2px); }
+        .token-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+        .token-title { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .validation-indicator { width: 10px; height: 10px; border-radius: 50%; background: var(--text-muted); }
+        .validation-indicator.valid { background: var(--success); box-shadow: 0 0 8px var(--success); }
+        .validation-indicator.invalid { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+        
+        .input-wrapper { display: flex; gap: 0.5rem; }
+        .input-wrapper input { flex: 1; }
+        
+        /* Custom Range Slider */
+        input[type="range"] { -webkit-appearance: none; background: transparent; padding: 0; height: 24px; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; background: var(--primary); cursor: pointer; margin-top: -6px; box-shadow: 0 0 10px rgba(0,0,0,0.2); }
+        input[type="range"]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: var(--glass-border); border-radius: 2px; }
+
+        /* ==================== BUTTONS ==================== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            border: none;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+            font-size: 0.9rem;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3); }
+        .btn-secondary { background: var(--glass-border); color: var(--text-main); backdrop-filter: blur(5px); }
+        .btn-secondary:hover { background: rgba(255,255,255,0.2); }
+        .btn-danger { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+        .btn-danger:hover { background: var(--danger); color: white; }
+        .btn-icon { padding: 0.6rem; background: var(--glass-border); color: var(--text-main); border-radius: 8px; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
+        .btn-icon:hover { background: rgba(255,255,255,0.2); }
+
+        /* ==================== CHAT INTERFACE ==================== */
+        .chat-container { display: flex; height: 75vh; gap: 1.5rem; }
+        .chat-history { width: 250px; display: flex; flex-direction: column; gap: 0.5rem; overflow-y: auto; padding-right: 0.5rem; }
+        .chat-session-item { padding: 0.75rem; border-radius: 8px; background: var(--card-bg); cursor: pointer; border: 1px solid transparent; transition: var(--transition); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.9rem; }
+        .chat-session-item:hover, .chat-session-item.active { border-color: var(--primary); }
+        
+        .chat-main { flex: 1; display: flex; flex-direction: column; position: relative; }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem; scroll-behavior: smooth; }
+        .message { max-width: 80%; padding: 1rem; border-radius: 12px; line-height: 1.5; animation: fadeIn 0.3s; word-wrap: break-word; }
+        .message.user { align-self: flex-end; background: var(--primary); color: white; border-bottom-right-radius: 4px; }
+        .message.ai { align-self: flex-start; background: var(--card-bg); border: 1px solid var(--glass-border); border-bottom-left-radius: 4px; }
+        
+        .chat-input-area { display: flex; gap: 0.5rem; align-items: flex-end; background: var(--card-bg); padding: 0.5rem; border-radius: 12px; border: 1px solid var(--glass-border); }
+        .chat-input-area textarea { flex: 1; border: none; background: transparent; box-shadow: none; resize: none; max-height: 150px; padding: 0.75rem; }
+        
+        /* Markdown / Chat styling */
+        .message pre { background: rgba(0,0,0,0.5); padding: 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0; color: #e5e7eb; }
+        .message code { font-family: monospace; background: rgba(0,0,0,0.3); padding: 0.2rem 0.4rem; border-radius: 4px; }
+        .message p { margin-bottom: 0.5rem; }
+        .message p:last-child { margin-bottom: 0; }
+        
+        /* Loading Animation for Chat */
+        .typing-indicator { display: inline-flex; align-items: center; gap: 4px; padding: 0.5rem; }
+        .typing-dot { width: 6px; height: 6px; background: var(--text-muted); border-radius: 50%; animation: typing 1.4s infinite ease-in-out both; }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typing { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+
+        /* ==================== UTILITIES & COMPONENTS ==================== */
+        /* Toasts */
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 1000; display: flex; flex-direction: column; gap: 10px; }
+        .toast { padding: 1rem 1.5rem; border-radius: 8px; color: white; box-shadow: 0 4px 12px rgba(0,0,0,0.15); animation: slideIn 0.3s ease forwards, fadeOut 0.3s ease 2.7s forwards; display: flex; align-items: center; gap: 10px; font-weight: 500; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        .toast.info { background: var(--primary); }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+
+        /* Tooltips */
+        [data-tooltip] { position: relative; cursor: help; }
+        [data-tooltip]:hover::after {
+            content: attr(data-tooltip);
+            position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%) translateY(-8px);
+            background: rgba(0,0,0,0.8); color: white; padding: 4px 8px; border-radius: 4px;
+            font-size: 12px; white-space: nowrap; z-index: 10; pointer-events: none;
+        }
+
+        /* Top Bar */
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .search-box { position: relative; width: 300px; }
+        .search-box input { padding-left: 2.5rem; border-radius: 20px; }
+        .search-box svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+
+        /* Mobile specific */
+        .menu-toggle { display: none; background: none; border: none; color: var(--text-main); font-size: 1.5rem; cursor: pointer; }
+        
+        /* Grid Layouts */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
+
+        /* Activity Log */
+        .log-list { max-height: 400px; overflow-y: auto; }
+        .log-item { padding: 0.75rem; border-bottom: 1px solid var(--glass-border); display: flex; gap: 1rem; align-items: flex-start; }
+        .log-item:last-child { border-bottom: none; }
+        .log-time { color: var(--text-muted); font-size: 0.8rem; min-width: 70px; }
+        
+        /* Status Banner */
+        .status-banner { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 1rem; border-radius: 8px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: var(--success); margin-bottom: 1rem; font-size: 0.9rem; }
+        .status-banner.offline { background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.3); color: var(--warning); }
+
+        /* Collapsible */
+        .collapsible { background-color: var(--card-bg); color: var(--text-main); cursor: pointer; padding: 18px; width: 100%; border: none; text-align: left; outline: none; font-size: 15px; transition: 0.4s; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; font-weight: bold;}
+        .collapsible.active, .collapsible:hover { background-color: var(--glass-border); }
+        .collapsible-content { padding: 0 18px; max-height: 0; overflow: hidden; transition: max-height 0.2s ease-out; background-color: transparent; }
+
+        /* Scrollbars */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        @media (max-width: 768px) {
+            #sidebar { transform: translateX(-100%); background: var(--bg-color); border-right: 1px solid var(--glass-border); }
+            #sidebar.open { transform: translateX(0); }
+            #main-content { margin-left: 0; padding: 1rem; }
+            .menu-toggle { display: block; }
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+            .chat-container { flex-direction: column; height: calc(100vh - 150px); }
+            .chat-history { width: 100%; max-height: 150px; flex-direction: row; overflow-x: auto; overflow-y: hidden; }
+            .chat-session-item { display: inline-block; }
+            .top-bar { flex-direction: column-reverse; gap: 1rem; align-items: flex-start; }
+            .search-box { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="glass">
+        <div class="logo-container">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-cpu"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line></svg>
+            AI Nexus
+        </div>
+        
+        <nav>
+            <div class="nav-item active" data-target="tokens-section" onclick="App.nav('tokens-section', this)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+                API Tokens
+            </div>
+            <div class="nav-item" data-target="config-section" onclick="App.nav('config-section', this)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                AI Configuration
+            </div>
+            <div class="nav-item" data-target="chat-section" onclick="App.nav('chat-section', this)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                Playground Chat
+            </div>
+            <div class="nav-item" data-target="settings-section" onclick="App.nav('settings-section', this)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                Import & Export
+            </div>
+            <div class="nav-item" data-target="activity-section" onclick="App.nav('activity-section', this)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                Activity Log
+            </div>
+        </nav>
+
+        <div class="sidebar-footer flex flex-col gap-2">
+            <div class="flex justify-between items-center">
+                <span>Auto-save:</span>
+                <span id="autosave-status" style="color: var(--success);">ON</span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span>Storage:</span>
+                <span id="storage-status">0 KB</span>
+            </div>
+            <div>v1.0.0 | Offline Mode</div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main id="main-content">
+        
+        <!-- Top Bar -->
+        <header class="top-bar">
+            <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            </button>
+            
+            <div class="search-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" id="global-search" placeholder="Search tokens or settings... (Ctrl+E)" onkeyup="App.handleSearch(this.value)">
+            </div>
+
+            <div class="flex gap-2">
+                <div id="network-status" class="status-banner" style="margin:0; padding: 0.4rem 0.8rem;">Online</div>
+                <button class="btn-icon" onclick="App.toggleTheme()" data-tooltip="Toggle Dark/Light Mode">
+                    <svg id="theme-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- TOKENS SECTION -->
+        <section id="tokens-section" class="section active">
+            <div class="flex justify-between items-center mb-4">
+                <h2>API Tokens & Keys</h2>
+                <div class="flex gap-2">
+                    <button class="btn btn-secondary" onclick="App.copyAllTokens()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg> Copy All</button>
+                    <button class="btn btn-secondary" onclick="App.toggleAllVisibility(false)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg> Hide All</button>
+                    <button class="btn btn-secondary" onclick="App.toggleAllVisibility(true)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg> Reveal All</button>
+                    <button class="btn btn-primary" onclick="App.saveData()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg> Save (Ctrl+S)</button>
+                </div>
+            </div>
+
+            <div class="glass glass-panel">
+                <p class="text-sm" style="color: var(--text-muted);">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                    <strong>Security Notice:</strong> All keys are stored exclusively in your browser's LocalStorage. They are never transmitted automatically.
+                </p>
+            </div>
+
+            <div id="tokens-grid" class="grid-3">
+                <!-- Tokens will be injected here via JS -->
+            </div>
+
+            <h3 style="margin-top: 2rem;">Custom Provider Key</h3>
+            <div class="glass glass-panel">
+                <div class="grid-2">
+                    <div class="input-group">
+                        <label>Provider Name</label>
+                        <input type="text" id="custom-token-name" placeholder="e.g., Pinecone, AWS..." onchange="App.handleCustomTokenChange()">
+                    </div>
+                    <div class="input-group">
+                        <label>API Key / Token</label>
+                        <div class="input-wrapper">
+                            <input type="password" id="custom-token-value" placeholder="Enter custom key..." oninput="App.handleCustomTokenChange()">
+                            <button class="btn-icon" onclick="App.toggleVisibility('custom-token-value')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- AI CONFIGURATION SECTION -->
+        <section id="config-section" class="section">
+            <h2>AI Model Configuration</h2>
+            
+            <div class="glass glass-panel grid-2">
+                <div class="input-group">
+                    <label>Active Provider</label>
+                    <select id="config-provider" onchange="App.updateConfig()">
+                        <option value="openai">OpenAI</option>
+                        <option value="anthropic">Anthropic</option>
+                        <option value="gemini">Gemini</option>
+                        <option value="groq">Groq</option>
+                        <option value="mistral">Mistral</option>
+                        <option value="openrouter">OpenRouter</option>
+                        <option value="deepseek">DeepSeek</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Default Model</label>
+                    <input type="text" id="config-model" placeholder="e.g., gpt-4o, claude-3-opus-20240229..." onchange="App.updateConfig()">
+                </div>
+                <div class="input-group" style="grid-column: 1 / -1;">
+                    <label>Base API URL (Leave blank for default)</label>
+                    <input type="text" id="config-baseurl" placeholder="https://api.openai.com/v1" onchange="App.updateConfig()">
+                </div>
+            </div>
+
+            <button class="collapsible active">Advanced Parameters</button>
+            <div class="collapsible-content" style="max-height: 500px;">
+                <div class="glass glass-panel grid-2 mt-2">
+                    <div class="input-group">
+                        <label class="flex justify-between"><span>Temperature</span> <span id="val-temp">0.7</span></label>
+                        <input type="range" id="config-temperature" min="0" max="2" step="0.1" value="0.7" oninput="App.syncSlider(this, 'val-temp'); App.updateConfig()">
+                    </div>
+                    <div class="input-group">
+                        <label class="flex justify-between"><span>Max Tokens</span> <span id="val-tokens">2048</span></label>
+                        <input type="range" id="config-maxtokens" min="1" max="32000" step="1" value="2048" oninput="App.syncSlider(this, 'val-tokens'); App.updateConfig()">
+                    </div>
+                    <div class="input-group">
+                        <label class="flex justify-between"><span>Top P</span> <span id="val-topp">1.0</span></label>
+                        <input type="range" id="config-topp" min="0" max="1" step="0.05" value="1.0" oninput="App.syncSlider(this, 'val-topp'); App.updateConfig()">
+                    </div>
+                    <div class="input-group">
+                        <label class="flex justify-between"><span>Presence Penalty</span> <span id="val-pres">0.0</span></label>
+                        <input type="range" id="config-presence" min="-2" max="2" step="0.1" value="0" oninput="App.syncSlider(this, 'val-pres'); App.updateConfig()">
+                    </div>
+                    <div class="input-group">
+                        <label class="flex justify-between"><span>Frequency Penalty</span> <span id="val-freq">0.0</span></label>
+                        <input type="range" id="config-frequency" min="-2" max="2" step="0.1" value="0" oninput="App.syncSlider(this, 'val-freq'); App.updateConfig()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass glass-panel mt-4">
+                <div class="input-group">
+                    <label>System Prompt</label>
+                    <textarea id="config-system-prompt" rows="4" placeholder="You are a helpful AI assistant..." onchange="App.updateConfig()"></textarea>
+                </div>
+                <div class="input-group">
+                    <label class="flex justify-between items-center">
+                        Default Prompt Template
+                        <select id="template-selector" style="width: 200px; padding: 0.2rem;" onchange="App.loadTemplate(this.value)">
+                            <option value="">Select a template...</option>
+                            <option value="code">Code Assistant</option>
+                            <option value="translate">Translator</option>
+                            <option value="write">Creative Writer</option>
+                        </select>
+                    </label>
+                    <textarea id="config-default-prompt" rows="3" placeholder="Template for user prompts..." onchange="App.updateConfig()"></textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- CHAT PLAYGROUND SECTION -->
+        <section id="chat-section" class="section">
+            <div class="flex justify-between items-center mb-4">
+                <h2>Playground Chat</h2>
+                <div class="flex gap-2">
+                    <button class="btn btn-secondary" onclick="App.exportChat('txt')">TXT</button>
+                    <button class="btn btn-secondary" onclick="App.exportChat('json')">JSON</button>
+                    <button class="btn btn-danger" onclick="App.clearChat()">Clear (Ctrl+L)</button>
+                </div>
+            </div>
+
+            <div class="chat-container glass">
+                <div class="chat-history border-r" style="border-right: 1px solid var(--glass-border); padding: 1rem;">
+                    <h3 style="font-size: 1rem;">History</h3>
+                    <div id="chat-sessions-list">
+                        <!-- History injected here -->
+                    </div>
+                </div>
+                
+                <div class="chat-main">
+                    <div class="flex justify-between items-center" style="padding: 0.5rem 1rem; border-bottom: 1px solid var(--glass-border);">
+                        <span style="font-size: 0.85rem; color: var(--text-muted);" id="chat-token-counter">Tokens used: 0</span>
+                        <span style="font-size: 0.85rem; color: var(--primary);" id="chat-active-model">Model: Default</span>
+                    </div>
+
+                    <div id="chat-messages" class="chat-messages">
+                        <div class="message ai">
+                            <p>Hello! I am a simulated local endpoint. Enter a message below to test the chat UI and markdown rendering.</p>
+                            <p><em>Note: No real API call is made unless configured via an external script.</em></p>
+                        </div>
+                    </div>
+
+                    <div style="padding: 1rem;">
+                        <div class="chat-input-area">
+                            <textarea id="chat-input" placeholder="Type your message... (Markdown supported)" onkeydown="if(event.key === 'Enter' && !event.shiftKey){ event.preventDefault(); App.sendMessage(); }"></textarea>
+                            <button class="btn btn-primary" style="height: 40px;" onclick="App.sendMessage()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- IMPORT/EXPORT & SETTINGS SECTION -->
+        <section id="settings-section" class="section">
+            <h2>Import & Export Configuration</h2>
+            
+            <div class="grid-2">
+                <div class="glass glass-panel flex-col gap-4">
+                    <h3>Export Data</h3>
+                    <p class="text-sm">Download your entire configuration (Tokens, AI settings, chat history) as an encrypted-like or raw JSON backup.</p>
+                    <button class="btn btn-primary" onclick="App.downloadConfig()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                        Download JSON Backup
+                    </button>
+                    <div class="flex items-center gap-2 mt-4 text-sm color-muted">
+                        <span id="last-saved-time">Last saved: Never</span>
+                    </div>
+                </div>
+
+                <div class="glass glass-panel flex-col gap-4">
+                    <h3>Import Data</h3>
+                    <p class="text-sm">Restore configuration from a previously exported JSON file. This will overwrite current settings.</p>
+                    <input type="file" id="import-file" accept=".json" class="hidden" onchange="App.handleImport(event)">
+                    <button class="btn btn-secondary" onclick="document.getElementById('import-file').click()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                        Upload Config
+                    </button>
+                </div>
+            </div>
+
+            <h3 class="mt-4" style="margin-top: 2rem;">System Settings</h3>
+            <div class="glass glass-panel">
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <strong>Auto-Save</strong>
+                        <p class="text-sm" style="color: var(--text-muted)">Automatically save changes to LocalStorage</p>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="setting-autosave" checked onchange="App.toggleAutoSave(this)">
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+                <hr style="border-color: var(--glass-border); margin: 1rem 0;">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <strong>Danger Zone</strong>
+                        <p class="text-sm" style="color: var(--danger)">Permanently delete all keys, settings, and chat history from this browser.</p>
+                    </div>
+                    <button class="btn btn-danger" onclick="App.clearAllData()">Reset & Clear All Data</button>
+                </div>
+            </div>
+            
+            <!-- Simple Toggle Switch CSS inline just for this -->
+            <style>
+                .switch { position: relative; display: inline-block; width: 50px; height: 24px; }
+                .switch input { opacity: 0; width: 0; height: 0; }
+                .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--glass-border); transition: .4s; border-radius: 34px; }
+                .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+                input:checked + .slider { background-color: var(--success); }
+                input:checked + .slider:before { transform: translateX(26px); }
+            </style>
+        </section>
+
+        <!-- ACTIVITY LOG SECTION -->
+        <section id="activity-section" class="section">
+            <div class="flex justify-between items-center mb-4">
+                <h2>Activity Log</h2>
+                <button class="btn btn-secondary" onclick="App.clearLogs()">Clear Logs</button>
+            </div>
+            <div class="glass glass-panel log-list" id="activity-log-container">
+                <!-- Logs injected here -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container"></div>
+
+    <!-- ==================== JAVASCRIPT ==================== -->
+    <script>
+        const App = {
+            // Standard Providers List
+            providers: [
+                { id: 'telegram', name: 'Telegram Bot Token', prefix: 'bot' },
+                { id: 'huggingface', name: 'Hugging Face Token', prefix: 'hf_' },
+                { id: 'openrouter', name: 'OpenRouter API Key', prefix: 'sk-or-v1-' },
+                { id: 'openai', name: 'OpenAI API Key', prefix: 'sk-' },
+                { id: 'gemini', name: 'Gemini API Key', prefix: 'AIza' },
+                { id: 'groq', name: 'Groq API Key', prefix: 'gsk_' },
+                { id: 'anthropic', name: 'Anthropic API Key', prefix: 'sk-ant-' },
+                { id: 'deepseek', name: 'DeepSeek API Key', prefix: 'sk-' },
+                { id: 'mistral', name: 'Mistral API Key', prefix: '' },
+                { id: 'together', name: 'Together AI Key', prefix: '' },
+                { id: 'replicate', name: 'Replicate API Token', prefix: 'r8_' },
+                { id: 'github', name: 'GitHub PAT', prefix: 'ghp_' }
+            ],
+
+            // Application State
+            state: {
+                tokens: {},
+                config: {
+                    provider: 'openai',
+                    model: '',
+                    baseUrl: '',
+                    temperature: 0.7,
+                    maxTokens: 2048,
+                    topP: 1.0,
+                    presencePenalty: 0.0,
+                    frequencyPenalty: 0.0,
+                    systemPrompt: '',
+                    defaultPrompt: ''
+                },
+                settings: {
+                    autoSave: true,
+                    theme: 'dark'
+                },
+                chat: [
+                    { id: Date.now(), name: "Default Session", messages: [] }
+                ],
+                activeChatId: null,
+                logs: []
+            },
+
+            // Icons dictionary for reuse
+            icons: {
+                copy: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>',
+                eye: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>',
+                eyeOff: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>',
+                clear: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>',
+                trash: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>'
+            },
+
+            // Initialization
+            init() {
+                this.loadData();
+                this.renderTokens();
+                this.populateConfig();
+                this.renderChatHistory();
+                this.renderLogs();
+                this.setupListeners();
+                this.checkNetworkStatus();
+                this.applyTheme(this.state.settings.theme);
+                this.updateStorageSize();
+                
+                // Set default chat session
+                if(this.state.chat.length > 0) {
+                    this.state.activeChatId = this.state.chat[0].id;
+                    this.renderChatMessages();
+                }
+
+                // Collapsible setup
+                document.querySelectorAll('.collapsible').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        this.classList.toggle('active');
+                        let content = this.nextElementSibling;
+                        if (content.style.maxHeight) {
+                            content.style.maxHeight = null;
+                        } else {
+                            content.style.maxHeight = content.scrollHeight + "px";
+                        }
+                    });
+                });
+
+                this.logActivity("System Initialized");
+                this.showToast("Dashboard Loaded Successfully", "success");
+            },
+
+            // Base UI Functions
+            nav(targetId, el) {
+                document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+                document.getElementById(targetId).classList.add('active');
+                
+                document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+                el.classList.add('active');
+                
+                if(window.innerWidth <= 768) {
+                    document.getElementById('sidebar').classList.remove('open');
+                }
+            },
+
+            toggleTheme() {
+                const newTheme = this.state.settings.theme === 'dark' ? 'light' : 'dark';
+                this.applyTheme(newTheme);
+                this.state.settings.theme = newTheme;
+                this.saveData();
+                this.logActivity(`Theme changed to ${newTheme}`);
+            },
+
+            applyTheme(theme) {
+                const html = document.documentElement;
+                const icon = document.getElementById('theme-icon');
+                if (theme === 'dark') {
+                    html.classList.add('dark');
+                    icon.innerHTML = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>';
+                } else {
+                    html.classList.remove('dark');
+                    icon.innerHTML = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+                }
+            },
+
+            showToast(message, type = 'info') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                toast.className = `toast ${type}`;
+                
+                let icon = '';
+                if(type === 'success') icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>';
+                if(type === 'error') icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>';
+
+                toast.innerHTML = `${icon} ${this.escapeHTML(message)}`;
+                container.appendChild(toast);
+                
+                setTimeout(() => {
+                    toast.remove();
+                }, 3000);
+            },
+
+            // Rendering Tokens
+            renderTokens() {
+                const grid = document.getElementById('tokens-grid');
+                grid.innerHTML = '';
+
+                this.providers.forEach(p => {
+                    const value = this.state.tokens[p.id] || '';
+                    const isValid = this.validateToken(p.id, value);
+                    const indicatorClass = value ? (isValid ? 'valid' : 'invalid') : '';
+
+                    const card = document.createElement('div');
+                    card.className = 'token-card';
+                    card.dataset.id = p.id;
+                    card.innerHTML = `
+                        <div class="token-header">
+                            <div class="token-title">
+                                ${p.name}
+                                <div class="validation-indicator ${indicatorClass}" id="indicator-${p.id}" data-tooltip="${value ? (isValid ? 'Format Valid' : 'Format Invalid') : 'No Token'}"></div>
+                            </div>
+                        </div>
+                        <div class="input-wrapper">
+                            <input type="password" id="token-${p.id}" value="${this.escapeHTML(value)}" placeholder="Enter ${p.name}..." oninput="App.handleTokenInput('${p.id}')">
+                            <button class="btn-icon" onclick="App.toggleVisibility('token-${p.id}')" data-tooltip="Show/Hide">${this.icons.eye}</button>
+                            <button class="btn-icon" onclick="App.copyToken('${p.id}')" data-tooltip="Copy">${this.icons.copy}</button>
+                            <button class="btn-icon" onclick="App.clearToken('${p.id}')" data-tooltip="Clear">${this.icons.clear}</button>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+
+                // Custom Token rendering
+                if(this.state.tokens.custom) {
+                    document.getElementById('custom-token-name').value = this.state.tokens.custom.name || '';
+                    document.getElementById('custom-token-value').value = this.state.tokens.custom.value || '';
+                }
+            },
+
+            // Data Handling
+            handleTokenInput(id) {
+                const el = document.getElementById(`token-${id}`);
+                this.state.tokens[id] = el.value;
+                this.updateValidationUI(id, el.value);
+                this.autoSave();
+            },
+
+            handleCustomTokenChange() {
+                const name = document.getElementById('custom-token-name').value;
+                const value = document.getElementById('custom-token-value').value;
+                this.state.tokens.custom = { name, value };
+                this.autoSave();
+            },
+
+            validateToken(id, value) {
+                if (!value) return false;
+                const p = this.providers.find(p => p.id === id);
+                if (p && p.prefix) {
+                    return value.startsWith(p.prefix);
+                }
+                // Generic check for length if no prefix
+                return value.length > 10;
+            },
+
+            updateValidationUI(id, value) {
+                const indicator = document.getElementById(`indicator-${id}`);
+                if (!indicator) return;
+                indicator.className = 'validation-indicator';
+                if (value) {
+                    const isValid = this.validateToken(id, value);
+                    indicator.classList.add(isValid ? 'valid' : 'invalid');
+                    indicator.setAttribute('data-tooltip', isValid ? 'Format Valid' : 'Format Invalid');
+                } else {
+                    indicator.setAttribute('data-tooltip', 'No Token');
+                }
+            },
+
+            toggleVisibility(inputId) {
+                const el = document.getElementById(inputId);
+                const btn = el.nextElementSibling;
+                if (el.type === 'password') {
+                    el.type = 'text';
+                    btn.innerHTML = this.icons.eyeOff;
+                } else {
+                    el.type = 'password';
+                    btn.innerHTML = this.icons.eye;
+                }
+            },
+
+            toggleAllVisibility(show) {
+                document.querySelectorAll('input[type="password"], input[type="text"]').forEach(el => {
+                    if (el.id.startsWith('token-') || el.id === 'custom-token-value') {
+                        el.type = show ? 'text' : 'password';
+                        const btn = el.nextElementSibling;
+                        if(btn && btn.classList.contains('btn-icon')) {
+                            btn.innerHTML = show ? this.icons.eyeOff : this.icons.eye;
+                        }
+                    }
+                });
+            },
+
+            clearToken(id) {
+                document.getElementById(`token-${id}`).value = '';
+                this.handleTokenInput(id);
+                this.logActivity(`Cleared token: ${id}`);
+            },
+
+            async copyToken(id) {
+                const val = this.state.tokens[id];
+                if (!val) {
+                    this.showToast('No token to copy', 'error');
+                    return;
+                }
+                try {
+                    await navigator.clipboard.writeText(val);
+                    this.showToast('Token copied to clipboard', 'success');
+                    this.logActivity(`Copied token: ${id}`);
+                } catch (err) {
+                    this.showToast('Failed to copy', 'error');
+                }
+            },
+
+            async copyAllTokens() {
+                let text = "--- AI Dashboard Tokens Export ---\n";
+                this.providers.forEach(p => {
+                    if (this.state.tokens[p.id]) {
+                        text += `${p.name}: ${this.state.tokens[p.id]}\n`;
+                    }
+                });
+                if (this.state.tokens.custom && this.state.tokens.custom.value) {
+                    text += `${this.state.tokens.custom.name || 'Custom'}: ${this.state.tokens.custom.value}\n`;
+                }
+
+                if(text === "--- AI Dashboard Tokens Export ---\n") {
+                    this.showToast('No tokens found', 'error');
+                    return;
+                }
+
+                try {
+                    await navigator.clipboard.writeText(text);
+                    this.showToast('All tokens copied', 'success');
+                    this.logActivity("Copied all tokens");
+                } catch (err) {
+                    this.showToast('Failed to copy', 'error');
+                }
+            },
+
+            // Configuration
+            populateConfig() {
+                const c = this.state.config;
+                document.getElementById('config-provider').value = c.provider;
+                document.getElementById('config-model').value = c.model;
+                document.getElementById('config-baseurl').value = c.baseUrl;
+                
+                ['temperature', 'maxtokens', 'topp', 'presence', 'frequency'].forEach(key => {
+                    const el = document.getElementById(`config-${key}`);
+                    if(el) {
+                        const val = c[key === 'maxtokens' ? 'maxTokens' : key === 'topp' ? 'topP' : key === 'presence' ? 'presencePenalty' : key === 'frequency' ? 'frequencyPenalty' : key];
+                        el.value = val;
+                        this.syncSlider(el, `val-${key === 'maxtokens' ? 'tokens' : key === 'presence' ? 'pres' : key === 'frequency' ? 'freq' : key}`);
+                    }
+                });
+
+                document.getElementById('config-system-prompt').value = c.systemPrompt;
+                document.getElementById('config-default-prompt').value = c.defaultPrompt;
+            },
+
+            updateConfig() {
+                this.state.config = {
+                    provider: document.getElementById('config-provider').value,
+                    model: document.getElementById('config-model').value,
+                    baseUrl: document.getElementById('config-baseurl').value,
+                    temperature: parseFloat(document.getElementById('config-temperature').value),
+                    maxTokens: parseInt(document.getElementById('config-maxtokens').value),
+                    topP: parseFloat(document.getElementById('config-topp').value),
+                    presencePenalty: parseFloat(document.getElementById('config-presence').value),
+                    frequencyPenalty: parseFloat(document.getElementById('config-frequency').value),
+                    systemPrompt: document.getElementById('config-system-prompt').value,
+                    defaultPrompt: document.getElementById('config-default-prompt').value
+                };
+                
+                document.getElementById('chat-active-model').innerText = `Model: ${this.state.config.model || 'Default'}`;
+                this.autoSave();
+            },
+
+            syncSlider(el, valId) {
+                document.getElementById(valId).innerText = el.value;
+            },
+
+            loadTemplate(type) {
+                const textarea = document.getElementById('config-default-prompt');
+                const templates = {
+                    code: "Write a complete, well-commented script in [Language] to achieve [Goal]. Include error handling.",
+                    translate: "Translate the following text into [Target Language], preserving the tone and formatting:\n\n",
+                    write: "Write a creative story about [Topic] focusing on [Theme]. Keep the tone [Tone]."
+                };
+                if(templates[type]) {
+                    textarea.value = templates[type];
+                    this.updateConfig();
+                }
+            },
+
+            // Storage & AutoSave
+            loadData() {
+                try {
+                    const saved = localStorage.getItem('aiDashboardData');
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        this.state = { ...this.state, ...parsed };
+                    }
+                } catch(e) {
+                    console.error("Failed to load data", e);
+                }
+                document.getElementById('setting-autosave').checked = this.state.settings.autoSave;
+                this.updateLastSavedTime();
+            },
+
+            saveData() {
+                try {
+                    localStorage.setItem('aiDashboardData', JSON.stringify(this.state));
+                    this.updateStorageSize();
+                    this.showToast('Data saved locally', 'success');
+                    this.updateLastSavedTime();
+                    this.logActivity("Manual Save Triggered");
+                } catch(e) {
+                    this.showToast('Failed to save (Storage Full?)', 'error');
+                }
+            },
+
+            autoSave() {
+                if (this.state.settings.autoSave) {
+                    try {
+                        localStorage.setItem('aiDashboardData', JSON.stringify(this.state));
+                        this.updateStorageSize();
+                        this.updateLastSavedTime();
+                    } catch(e) {
+                        console.error("Autosave failed");
+                    }
+                }
+            },
+
+            toggleAutoSave(el) {
+                this.state.settings.autoSave = el.checked;
+                document.getElementById('autosave-status').innerText = el.checked ? 'ON' : 'OFF';
+                document.getElementById('autosave-status').style.color = el.checked ? 'var(--success)' : 'var(--danger)';
+                this.saveData();
+                this.logActivity(`Auto-save ${el.checked ? 'enabled' : 'disabled'}`);
+            },
+
+            clearAllData() {
+                if(confirm("Are you sure? This will delete all keys, settings, and chat history permanently from this browser.")) {
+                    localStorage.removeItem('aiDashboardData');
+                    location.reload();
+                }
+            },
+
+            updateStorageSize() {
+                let size = 0;
+                for(let key in localStorage) {
+                    if(localStorage.hasOwnProperty(key)) {
+                        size += ((localStorage[key].length + key.length) * 2);
+                    }
+                }
+                document.getElementById('storage-status').innerText = (size / 1024).toFixed(2) + ' KB';
+            },
+
+            updateLastSavedTime() {
+                const now = new Date();
+                document.getElementById('last-saved-time').innerText = `Last saved: ${now.toLocaleTimeString()}`;
+            },
+
+            // Import / Export
+            downloadConfig() {
+                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(this.state, null, 2));
+                const dlAnchorElem = document.createElement('a');
+                dlAnchorElem.setAttribute("href", dataStr);
+                dlAnchorElem.setAttribute("download", `ai-config-backup-${new Date().toISOString().split('T')[0]}.json`);
+                dlAnchorElem.click();
+                this.logActivity("Configuration Exported");
+            },
+
+            handleImport(event) {
+                const file = event.target.files[0];
+                if(!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const parsed = JSON.parse(e.target.result);
+                        if(parsed && parsed.tokens && parsed.config) {
+                            this.state = parsed;
+                            this.saveData();
+                            this.showToast('Configuration Imported Successfully', 'success');
+                            this.logActivity("Configuration Imported");
+                            setTimeout(() => location.reload(), 1500); // Reload to apply all state
+                        } else {
+                            throw new Error("Invalid format");
+                        }
+                    } catch(err) {
+                        this.showToast('Invalid JSON file', 'error');
+                    }
+                };
+                reader.readAsText(file);
+            },
+
+            // Chat Playground
+            renderChatHistory() {
+                const list = document.getElementById('chat-sessions-list');
+                list.innerHTML = '';
+                this.state.chat.forEach(session => {
+                    const el = document.createElement('div');
+                    el.className = `chat-session-item ${session.id === this.state.activeChatId ? 'active' : ''}`;
+                    el.innerHTML = `
+                        <div class="flex justify-between items-center">
+                            <span>${this.escapeHTML(session.name)}</span>
+                            <button class="btn-icon" style="padding: 2px;" onclick="App.deleteChatSession(${session.id}, event)">${this.icons.trash}</button>
+                        </div>
+                    `;
+                    el.onclick = () => this.switchChatSession(session.id);
+                    list.appendChild(el);
+                });
+            },
+
+            switchChatSession(id) {
+                this.state.activeChatId = id;
+                this.renderChatHistory();
+                this.renderChatMessages();
+            },
+
+            deleteChatSession(id, event) {
+                event.stopPropagation();
+                this.state.chat = this.state.chat.filter(s => s.id !== id);
+                if(this.state.chat.length === 0) {
+                    this.state.chat.push({ id: Date.now(), name: "New Session", messages: [] });
+                }
+                if(this.state.activeChatId === id) {
+                    this.state.activeChatId = this.state.chat[0].id;
+                }
+                this.autoSave();
+                this.renderChatHistory();
+                this.renderChatMessages();
+            },
+
+            renderChatMessages() {
+                const container = document.getElementById('chat-messages');
+                container.innerHTML = '';
+                
+                const session = this.state.chat.find(s => s.id === this.state.activeChatId);
+                if(!session || session.messages.length === 0) {
+                    container.innerHTML = `
+                        <div class="message ai">
+                            <p>Hello! I am a simulated local endpoint. Enter a message below to test the chat UI and markdown rendering.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                session.messages.forEach(msg => {
+                    const el = document.createElement('div');
+                    el.className = `message ${msg.role}`;
+                    el.innerHTML = this.parseMarkdown(msg.content);
+                    container.appendChild(el);
+                });
+                container.scrollTop = container.scrollHeight;
+                this.updateTokenCounter();
+            },
+
+            async sendMessage() {
+                const input = document.getElementById('chat-input');
+                const text = input.value.trim();
+                if(!text) return;
+
+                let session = this.state.chat.find(s => s.id === this.state.activeChatId);
+                if(!session) {
+                    session = { id: Date.now(), name: text.substring(0, 20) + "...", messages: [] };
+                    this.state.chat.push(session);
+                    this.state.activeChatId = session.id;
+                    this.renderChatHistory();
+                }
+
+                // Add User Message
+                session.messages.push({ role: 'user', content: text });
+                input.value = '';
+                this.renderChatMessages();
+                this.autoSave();
+
+                // Fake Loading / Streaming AI Message
+                const container = document.getElementById('chat-messages');
+                const aiEl = document.createElement('div');
+                aiEl.className = 'message ai';
+                aiEl.innerHTML = '<div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>';
+                container.appendChild(aiEl);
+                container.scrollTop = container.scrollHeight;
+
+                await new Promise(r => setTimeout(r, 800)); // Simulate latency
+
+                const responseText = this.generateMockResponse(text);
+                
+                // Simulate streaming
+                let currentText = "";
+                aiEl.innerHTML = '';
+                for(let i = 0; i < responseText.length; i++) {
+                    currentText += responseText[i];
+                    aiEl.innerHTML = this.parseMarkdown(currentText) + '<span style="border-right: 2px solid var(--primary); padding-right: 2px; animation: blink 1s step-end infinite;"></span>';
+                    if (i % 3 === 0) container.scrollTop = container.scrollHeight; // Auto scroll
+                    await new Promise(r => setTimeout(r, 10 + Math.random() * 20));
+                }
+
+                aiEl.innerHTML = this.parseMarkdown(currentText);
+                session.messages.push({ role: 'ai', content: currentText });
+                this.autoSave();
+                this.updateTokenCounter();
+            },
+
+            generateMockResponse(input) {
+                if(input.toLowerCase().includes('code')) {
+                    return "Here is a simple example in Python:\n```python\ndef hello_world():\n    print('Hello from the offline dashboard!')\n\nhello_world()\n```\nLet me know if you need anything else!";
+                }
+                return `Echoing your prompt structure securely. Received:\n\n> ${input}\n\nSince this dashboard runs **completely offline**, real API calls are not executed. Check out the **Import & Export** section to backup your configuration!`;
+            },
+
+            clearChat() {
+                if(confirm("Clear current chat history?")) {
+                    const session = this.state.chat.find(s => s.id === this.state.activeChatId);
+                    if(session) {
+                        session.messages = [];
+                        this.renderChatMessages();
+                        this.autoSave();
+                        this.logActivity("Cleared chat history");
+                    }
+                }
+            },
+
+            exportChat(format) {
+                const session = this.state.chat.find(s => s.id === this.state.activeChatId);
+                if(!session || session.messages.length === 0) return this.showToast("No chat to export", "error");
+
+                let dataStr, mimeType, extension;
+                if(format === 'json') {
+                    dataStr = encodeURIComponent(JSON.stringify(session.messages, null, 2));
+                    mimeType = "data:text/json;charset=utf-8,";
+                    extension = "json";
+                } else {
+                    let txt = `Chat Session: ${session.name}\n\n`;
+                    session.messages.forEach(m => { txt += `${m.role.toUpperCase()}:\n${m.content}\n\n`; });
+                    dataStr = encodeURIComponent(txt);
+                    mimeType = "data:text/plain;charset=utf-8,";
+                    extension = "txt";
+                }
+                
+                const dlAnchorElem = document.createElement('a');
+                dlAnchorElem.setAttribute("href", mimeType + dataStr);
+                dlAnchorElem.setAttribute("download", `chat-export-${session.id}.${extension}`);
+                dlAnchorElem.click();
+            },
+
+            updateTokenCounter() {
+                const session = this.state.chat.find(s => s.id === this.state.activeChatId);
+                if(!session) return;
+                // Rough estimate: 1 token ~= 4 characters
+                let chars = 0;
+                session.messages.forEach(m => chars += m.content.length);
+                const tokens = Math.floor(chars / 4);
+                document.getElementById('chat-token-counter').innerText = `Tokens used: ~${tokens}`;
+            },
+
+            // Basic Markdown Parser (Zero dependencies)
+            parseMarkdown(text) {
+                if(!text) return '';
+                // Escape HTML first to prevent XSS
+                let html = this.escapeHTML(text);
+                
+                // Code blocks
+                html = html.replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+                // Inline code
+                html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+                // Bold
+                html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                // Italic
+                html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+                // Blockquotes
+                html = html.replace(/^> (.*$)/gim, '<blockquote style="border-left: 3px solid var(--primary); padding-left: 10px; margin: 10px 0; color: var(--text-muted);">$1</blockquote>');
+                // New lines
+                html = html.replace(/\n/g, '<br>');
+                
+                return html;
+            },
+
+            // Activity Log
+            logActivity(message) {
+                const time = new Date().toLocaleTimeString();
+                this.state.logs.unshift({ time, message });
+                if(this.state.logs.length > 50) this.state.logs.pop(); // Keep last 50
+                this.renderLogs();
+            },
+
+            renderLogs() {
+                const container = document.getElementById('activity-log-container');
+                container.innerHTML = '';
+                if(this.state.logs.length === 0) {
+                    container.innerHTML = '<p class="text-sm color-muted">No activity yet.</p>';
+                    return;
+                }
+                this.state.logs.forEach(log => {
+                    const el = document.createElement('div');
+                    el.className = 'log-item';
+                    el.innerHTML = `<div class="log-time">${log.time}</div><div>${this.escapeHTML(log.message)}</div>`;
+                    container.appendChild(el);
+                });
+            },
+
+            clearLogs() {
+                this.state.logs = [];
+                this.renderLogs();
+            },
+
+            // Security Utility
+            escapeHTML(str) {
+                if(!str) return '';
+                return str.replace(/[&<>'"]/g, tag => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+                }[tag] || tag));
+            },
+
+            // Other Utilities
+            handleSearch(query) {
+                query = query.toLowerCase();
+                document.querySelectorAll('.token-card').forEach(card => {
+                    const text = card.innerText.toLowerCase();
+                    card.style.display = text.includes(query) ? 'block' : 'none';
+                });
+            },
+
+            checkNetworkStatus() {
+                const updateOnlineStatus = () => {
+                    const el = document.getElementById('network-status');
+                    if(navigator.onLine) {
+                        el.innerText = 'Online';
+                        el.className = 'status-banner';
+                    } else {
+                        el.innerText = 'Offline';
+                        el.className = 'status-banner offline';
+                    }
+                };
+                window.addEventListener('online', updateOnlineStatus);
+                window.addEventListener('offline', updateOnlineStatus);
+                updateOnlineStatus();
+            },
+
+            setupListeners() {
+                document.addEventListener('keydown', (e) => {
+                    // Ctrl+S
+                    if (e.ctrlKey && e.key === 's') {
+                        e.preventDefault();
+                        this.saveData();
+                    }
+                    // Ctrl+D / Ctrl+M for theme
+                    if (e.ctrlKey && (e.key === 'd' || e.key === 'm')) {
+                        e.preventDefault();
+                        this.toggleTheme();
+                    }
+                    // Ctrl+E search
+                    if (e.ctrlKey && e.key === 'e') {
+                        e.preventDefault();
+                        if(document.getElementById('tokens-section').classList.contains('active')){
+                            document.getElementById('global-search').focus();
+                        } else {
+                            // switch to tokens and focus
+                            document.querySelector('[data-target="tokens-section"]').click();
+                            setTimeout(() => document.getElementById('global-search').focus(), 100);
+                        }
+                    }
+                    // Ctrl+L clear chat
+                    if (e.ctrlKey && e.key === 'l' && document.getElementById('chat-section').classList.contains('active')) {
+                        e.preventDefault();
+                        this.clearChat();
+                    }
+                });
+            }
+        };
+
+        // Boot
+        window.addEventListener('DOMContentLoaded', () => {
+            App.init();
+        });
+    </script>
+</body>
+</html>
